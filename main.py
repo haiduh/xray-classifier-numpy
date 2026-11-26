@@ -105,17 +105,44 @@ def accuracy(y, y_hat):
     accuracy = np.mean(y_pred == y)
     return accuracy
 
+def evaluate(y_true, y_hat):
+    y_pred = (y_hat >= 0.5).astype(int)
+
+    TP = np.sum((y_pred == 1) & (y_true == 1))
+    TN = np.sum((y_pred == 0) & (y_true == 0))
+    FP = np.sum((y_pred == 1) & (y_true == 0))
+    FN = np.sum((y_pred == 0) & (y_true == 1))
+
+    # if the model never predicts a class the denominator is 0, so fall back to 0 instead of NaN
+    precision = TP / (TP + FP) if (TP + FP) > 0 else 0.0
+    recall = TP / (TP + FN) if (TP + FN) > 0 else 0.0
+    f1 = 2 * (precision * recall) / (precision + recall) if (precision + recall) > 0 else 0.0
+    acc = (TP + TN) / (TP + TN + FP + FN)
+
+    baseline = np.sum(y_true == 1) / len(y_true) # accuracy of predicting pneumonia every time
+
+    print(f"True positives:  {TP}")
+    print(f"False positives: {FP}")
+    print(f"True negatives:  {TN}")
+    print(f"False negatives: {FN}")
+    print(f"Precision: {precision:.4f}")
+    print(f"Recall:    {recall:.4f}")
+    print(f"F1 score:  {f1:.4f}")
+    print(f"Accuracy:  {acc:.4f}")
+    print(f"All-pneumonia baseline accuracy: {baseline:.4f}")
+
     
 # Train set
 X, y = load_dataset('data/chest_xray/train')
 y = y.reshape(-1, 1)  
 W1, b1, W2, b2 = train(X, y, 0.001, 500)
 y_hat, _, _ = forward_pass(X, W1, b1, W2, b2) # need to unpack every element because Z1 and A1 were added 
-print(f"Train accuracy: {accuracy(y, y_hat):.4f}")
+print("\n--- Train set ---")
+evaluate(y, y_hat)
 
 # Test set
 X_test, y_test = load_dataset('data/chest_xray/test')
 y_test = y_test.reshape(-1, 1)
 y_hat_test, _, _ = forward_pass(X_test, W1, b1, W2, b2)
-print(f"Test accuracy: {accuracy(y_test, y_hat_test):.4f}")
-
+print("\n--- Test set ---")
+evaluate(y_test, y_hat_test)
