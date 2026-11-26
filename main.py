@@ -43,6 +43,7 @@ def load_dataset(path: str):
     return X, y
 
 def initialise_parameters(input_size, hidden_size, output_size):
+    np.random.seed(42)
     W1 = np.random.randn(input_size, hidden_size) * np.sqrt(2 / input_size)
     b1 = np.zeros((hidden_size,))
     W2 = np.random.randn(hidden_size, output_size) * np.sqrt(2 / hidden_size)
@@ -76,7 +77,7 @@ def backward_pass(X, y, y_hat, W2, Z1, A1): # d means derivative
     dA1 = np.dot(dZ2, W2.T)
     dZ1 = dA1 * (Z1 > 0).astype(float)
     dW1 = np.dot(X.T, dZ1)
-    db1 = np.sum(dZ1)
+    db1 = np.sum(dZ1, axis=0)
     
     return dW1/N, db1/N, dW2/N, db2/N
 
@@ -119,7 +120,9 @@ def evaluate(y_true, y_hat):
     f1 = 2 * (precision * recall) / (precision + recall) if (precision + recall) > 0 else 0.0
     acc = (TP + TN) / (TP + TN + FP + FN)
 
+    specificity = TN / (TN + FP) if (TN + FP) > 0 else 0.0
     baseline = np.sum(y_true == 1) / len(y_true) # accuracy of predicting pneumonia every time
+    baseline_f1 = (2 * baseline) / (1 + baseline)  # precision=1.0, recall=1.0 for all-pneumonia
 
     print(f"True positives:  {TP}")
     print(f"False positives: {FP}")
@@ -129,16 +132,36 @@ def evaluate(y_true, y_hat):
     print(f"Recall:    {recall:.4f}")
     print(f"F1 score:  {f1:.4f}")
     print(f"Accuracy:  {acc:.4f}")
+    print(f"Specificity: {specificity:.4f}")
     print(f"All-pneumonia baseline accuracy: {baseline:.4f}")
+    print(f"All-pneumonia baseline F1: {baseline_f1:.4f}")
 
     
 # Train set
 X, y = load_dataset('data/chest_xray/train')
 y = y.reshape(-1, 1)  
-W1, b1, W2, b2 = train(X, y, 0.001, 500)
-y_hat, _, _ = forward_pass(X, W1, b1, W2, b2) # need to unpack every element because Z1 and A1 were added 
+
+# 80/20 train/validation split
+N = X.shape[0]
+np.random.seed(42)
+indices = np.random.permutation(N)
+split = int(0.8 * N)
+
+train_idx = indices[:split]
+val_idx = indices[split:]
+
+X_train, y_train = X[train_idx], y[train_idx]
+X_val, y_val = X[val_idx], y[val_idx]
+
+W1, b1, W2, b2 = train(X_train, y_train, 0.005, 1000)
+
+y_hat_train, _, _ = forward_pass(X_train, W1, b1, W2, b2) # need to unpack every element because Z1 and A1 were added 
 print("\n--- Train set ---")
-evaluate(y, y_hat)
+evaluate(y_train, y_hat_train)
+
+y_hat_val, _, _ = forward_pass(X_val, W1, b1, W2, b2)
+print("\n--- Validation set ---")
+evaluate(y_val, y_hat_val)
 
 # Test set
 X_test, y_test = load_dataset('data/chest_xray/test')

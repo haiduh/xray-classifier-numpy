@@ -1,10 +1,10 @@
 # xray-classifier-numpy
 
-A binary chest X-ray classifier (pneumonia vs normal) built from scratch using only NumPy - no PyTorch, no TensorFlow, no ML frameworks.
+A binary chest X-ray classifier (pneumonia vs normal) built from scratch using only NumPy — no PyTorch, no TensorFlow, no ML frameworks.
 
 ## Why
 
-Most ML education skips the fundamentals and jumps straight to `model.fit()`. This project exists to understand what actually happens under the hood - forward propagation, backpropagation, and gradient descent implemented from first principles.
+Most ML education skips the fundamentals and jumps straight to `model.fit()`. This project exists to understand what actually happens under the hood — forward propagation, backpropagation, and gradient descent implemented from first principles.
 
 ## Architecture
 
@@ -16,17 +16,23 @@ Most ML education skips the fundamentals and jumps straight to `model.fit()`. Th
 
 ## Results
 
-| Metric | Train | Test |
-|---|---|---|
-| Accuracy | 83.3% | 66.5% |
-| Precision | 0.821 | 0.652 |
-| Recall | 0.993 | 0.997 |
-| F1 Score | 0.899 | 0.788 |
-| All-pneumonia baseline | 74.3% | 62.5% |
+| Metric | Train | Validation | Test | All-pneumonia baseline (Test) |
+|---|---|---|---|---|
+| Accuracy | 94.8% | 93.5% | 76.6% | 62.5% |
+| Precision | 0.957 | 0.940 | 0.733 | 0.625 |
+| Recall | 0.973 | 0.977 | 0.985 | 1.000 |
+| Specificity | 0.876 | 0.799 | 0.402 | 0.000 |
+| F1 Score | 0.965 | 0.958 | 0.840 | 0.769 |
 
-The model achieves near-perfect recall (0.997) on the test set, missing only 1 pneumonia case out of 390, but at the cost of precision, flagging 208 normal patients as positive. This reflects the class imbalance in the training data (74% pneumonia in train) biasing the network toward positive predictions. Accuracy alone is misleading here; the gap between precision and recall tells the real story.
+Training and validation accuracy track closely (94.8% vs 93.5%), suggesting the model is not simply memorising training samples (subject to the patient-leakage caveat below). The drop to test (76.6%) likely reflects the known distribution mismatch in the Kaggle train/test split, though this has not been isolated experimentally. Test F1 (0.840) is meaningfully above the all-pneumonia baseline (0.769).
 
-The train/test accuracy gap (83% vs 67%) indicates overfitting, compounded by a known distribution mismatch in the Kaggle dataset's train/test split. These are the documented limitations of fully-connected networks on raw pixel data - the motivation for extending this to a CNN.
+Hyperparameters: lr=0.005, 1000 epochs, seed=42, 80/20 train/val split.
+
+**Note on tuning:** Learning rate and epoch count were initially chosen while observing test-set performance, so the test figures are not a fully untouched estimate. The current pipeline evaluates the test set once, after training. Future work: tune hyperparameters on the validation set only.
+
+**Note on validation split:** Images are split randomly at file level; patient-level splitting was not applied and validation accuracy may be optimistic if the same patient appears in both sets.
+
+**Planned improvements:** ROC-AUC, class weighting, multi-seed evaluation, patient-level validation split.
 
 ## Next Step
 
@@ -34,4 +40,4 @@ Extending this to a CNN to leverage spatial structure via convolutional filters 
 
 ## Dataset
 
-[Chest X-Ray Images (Pneumonia)](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia) - Kaggle, Paul Mooney.
+[Chest X-Ray Images (Pneumonia)](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia) — Kaggle, Paul Mooney.
